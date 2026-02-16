@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__acp__Write",
+      "mcp__acp__Bash",
+      "WebFetch(domain:localhost)"
+    ]
+  },
+  "skills": {
+    "paths": [
+      ".claude/skills/dev-system-architecture",
+      ".claude/skills/meta-42cog",
+      ".claude/skills/pm-product-requirements",
+      ".claude/skills/pm-user-story"
+    ]
+  }
+}
