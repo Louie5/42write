@@ -2,11 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { sessions, contents } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
-import { encrypt } from "@/lib/encryption";
+import { encrypt, decrypt } from "@/lib/encryption";
 
+// 获取用户ID
+function getUserId(request: NextRequest): string {
+  return request.cookies.get("userId")?.value || "anonymous";
+}
+
+// 保存内容
 export async function POST(
   request: NextRequest,
-  { params }: { params: Promise<{ sessionId: string }> }
+  { params }: { params: Promise<{ sessionId: string }> },
 ) {
   try {
     const { sessionId } = await params;
@@ -19,7 +25,7 @@ export async function POST(
     // 更新会话字数
     await db
       .update(sessions)
-      .set({ wordCount })
+      .set({ wordCount, updatedAt: new Date() })
       .where(eq(sessions.id, sessionId));
 
     // 更新内容
@@ -40,14 +46,15 @@ export async function POST(
     console.error("Failed to save content:", error);
     return NextResponse.json(
       { error: "Failed to save content" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
 
+// 获取内容
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ sessionId: string }> }
+  { params }: { params: Promise<{ sessionId: string }> },
 ) {
   try {
     const { sessionId } = await params;
@@ -59,19 +66,21 @@ export async function GET(
       .then((rows) => rows[0]);
 
     if (!content) {
-      return NextResponse.json(
-        { error: "Content not found" },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "Content not found" }, { status: 404 });
     }
 
-    // 这里应该解密内容，但为了安全起见，返回加密内容让客户端处理
-    return NextResponse.json(content);
+    // 解密内容返回给客户端
+    const decryptedText = decrypt(content.encryptedText, content.iv);
+
+    return NextResponse.json({
+      ...content,
+      text: decryptedText,
+    });
   } catch (error) {
     console.error("Failed to fetch content:", error);
     return NextResponse.json(
       { error: "Failed to fetch content" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

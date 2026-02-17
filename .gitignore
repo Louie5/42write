@@ -25,5 +25,8 @@ build/
 .env.production.local
 .env
 
+# TypeScript 构建文件
+tsconfig.tsbuildinfo
+
 # 用户习惯忽略的文件夹
 source/

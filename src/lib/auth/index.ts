@@ -8,11 +8,8 @@ export const auth = betterAuth({
     provider: "pg",
     schema: {
       user: schema.users,
-      session: undefined,
-      account: undefined,
-      verification: undefined,
     },
-  },
+  }),
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: false,
@@ -20,11 +17,5 @@ export const auth = betterAuth({
   anonymous: {
     enabled: true,
   },
-  trustedOrigins: [
-    "http://localhost:3000",
-    "https://42write.vercel.app",
-  ],
+  trustedOrigins: ["http://localhost:3000", "https://42write.vercel.app"],
 });
-
-export type Session = typeof auth.$Infer.Session.session;
-export type User = typeof auth.$Infer.Session.user;

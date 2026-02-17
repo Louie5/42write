@@ -5,8 +5,20 @@ import { eq } from "drizzle-orm";
 import { encrypt } from "@/lib/encryption";
 import { v4 as uuidv4 } from "uuid";
 
+// 获取或创建匿名用户ID
+function getUserId(request: NextRequest): string {
+  // 从 cookie 获取用户ID，如果没有则生成新的
+  let userId = request.cookies.get("userId")?.value;
+  if (!userId) {
+    userId = uuidv4();
+  }
+  return userId;
+}
+
+// 创建新会话
 export async function POST(request: NextRequest) {
   try {
+    const userId = getUserId(request);
     const body = await request.json();
     const { duration, title, autoStart } = body;
 
@@ -17,7 +29,7 @@ export async function POST(request: NextRequest) {
 
     await db.insert(sessions).values({
       id: sessionId,
-      userId: "anonymous", // TODO: 替换为实际用户ID
+      userId,
       title: title || null,
       duration,
       startTime: autoStart ? now : null,
@@ -35,22 +47,33 @@ export async function POST(request: NextRequest) {
       iv,
     });
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       sessionId,
       startTime: autoStart ? now.toISOString() : null,
     });
+
+    // 设置用户 cookie
+    response.cookies.set("userId", userId, {
+      httpOnly: true,
+      maxAge: 60 * 60 * 24 * 365, // 1年
+      path: "/",
+    });
+
+    return response;
   } catch (error) {
     console.error("Failed to create session:", error);
     return NextResponse.json(
       { error: "Failed to create session" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
 
-export async function GET() {
+// 获取用户的会话列表
+export async function GET(request: NextRequest) {
   try {
-    const userId = "anonymous"; // TODO: 替换为实际用户ID
+    const userId = getUserId(request);
+
     const userSessions = await db
       .select()
       .from(sessions)
@@ -62,7 +85,7 @@ export async function GET() {
     console.error("Failed to fetch sessions:", error);
     return NextResponse.json(
       { error: "Failed to fetch sessions" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

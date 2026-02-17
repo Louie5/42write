@@ -17,8 +17,7 @@ export function CountdownTimer({
 }: CountdownTimerProps) {
   const [remaining, setRemaining] = useState(duration);
   const [isRunning, setIsRunning] = useState(isActive);
-  const intervalRef = useRef<NodeJS.Timeout>();
-  const serverTimeRef = useRef<number>(0);
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // 同步服务端时间
   useEffect(() => {
@@ -26,7 +25,8 @@ export function CountdownTimer({
       try {
         const res = await fetch("/api/timer/sync");
         const data = await res.json();
-        serverTimeRef.current = new Date(data.serverTime).getTime();
+        // 可以使用服务端时间进行校准
+        console.log("Server time:", data.serverTime);
       } catch (error) {
         console.error("Failed to sync time:", error);
       }
@@ -70,46 +70,98 @@ export function CountdownTimer({
   // 进度百分比
   const progress = ((duration - remaining) / duration) * 100;
 
-  // 颜色渐变：绿 -> 黄 -> 红
-  const getColor = () => {
-    if (progress < 50) return "text-green-600";
-    if (progress < 80) return "text-yellow-600";
-    return "text-red-600";
+  // 颜色和效果
+  const getTheme = () => {
+    if (progress < 50) {
+      return {
+        color: "text-emerald-500",
+        glow: "shadow-emerald-500/20",
+        track: "text-emerald-100",
+      };
+    }
+    if (progress < 80) {
+      return {
+        color: "text-amber-500",
+        glow: "shadow-amber-500/20",
+        track: "text-amber-100",
+      };
+    }
+    return {
+      color: "text-red-500",
+      glow: "shadow-red-500/30",
+      track: "text-red-100",
+    };
   };
 
+  const theme = getTheme();
+  const isUrgent = progress >= 80;
+
   return (
-    <div className="flex flex-col items-center justify-center p-4">
-      <div className="relative w-32 h-32">
-        <svg className="w-full h-full transform -rotate-90">
+    <div className="flex flex-col items-center justify-center">
+      <div
+        className={`relative w-36 h-36 transition-all duration-500 ${
+          isUrgent ? "scale-110" : ""
+        }`}
+      >
+        {/* 发光背景 */}
+        <div
+          className={`absolute inset-0 rounded-full bg-gradient-to-br from-current to-transparent opacity-20 blur-xl ${theme.color} ${
+            isUrgent ? "animate-pulse" : ""
+          }`}
+        />
+
+        <svg
+          className="w-full h-full transform -rotate-90"
+          viewBox="0 0 100 100"
+        >
+          {/* 背景轨道 */}
           <circle
-            cx="64"
-            cy="64"
-            r="56"
+            cx="50"
+            cy="50"
+            r="42"
             stroke="currentColor"
-            strokeWidth="8"
+            strokeWidth="6"
             fill="none"
-            className="text-gray-200"
+            className={theme.track}
           />
+          {/* 进度轨道 */}
           <circle
-            cx="64"
-            cy="64"
-            r="56"
+            cx="50"
+            cy="50"
+            r="42"
             stroke="currentColor"
-            strokeWidth="8"
+            strokeWidth="6"
             fill="none"
             strokeLinecap="round"
-            strokeDasharray={2 * Math.PI * 56}
-            strokeDashoffset={2 * Math.PI * 56 * (1 - progress / 100)}
-            className={getColor()}
-            style={{ transition: "stroke-dashoffset 1s linear" }}
+            strokeDasharray={2 * Math.PI * 42}
+            strokeDashoffset={2 * Math.PI * 42 * (1 - progress / 100)}
+            className={`${theme.color} transition-all duration-1000 ease-linear`}
+            style={{
+              filter: isUrgent ? "drop-shadow(0 0 6px currentColor)" : "none",
+            }}
           />
         </svg>
-        <div className="absolute inset-0 flex items-center justify-center">
-          <span className={`text-3xl font-bold ${getColor()}`}>
+
+        {/* 时间显示 */}
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span
+            className={`text-3xl font-bold tracking-wider ${theme.color} ${
+              isUrgent ? "animate-pulse" : ""
+            }`}
+          >
             {formatTime(remaining)}
           </span>
+          <span className="text-xs text-gray-400 mt-1">剩余时间</span>
         </div>
       </div>
+
+      {/* 状态指示 */}
+      {isUrgent && (
+        <div className="mt-4 flex items-center gap-2 text-red-500 text-sm animate-pulse">
+          <span className="w-2 h-2 bg-red-500 rounded-full" />
+          <span>时间紧迫</span>
+        </div>
+      )}
     </div>
   );
 }

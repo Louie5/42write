@@ -3,7 +3,8 @@
     "allow": [
       "mcp__acp__Write",
       "mcp__acp__Bash",
-      "WebFetch(domain:localhost)"
+      "WebFetch(domain:localhost)",
+      "WebFetch(domain:minimax-algeng-chat-tts.oss-cn-wulanchabu.aliyuncs.com)"
     ]
   },
   "skills": {
